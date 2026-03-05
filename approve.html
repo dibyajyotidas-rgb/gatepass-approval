@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Gatepass Approval — AuditCommand</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:#f8f9fb;color:#111827;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border:1px solid #e8eaee;border-radius:20px;width:100%;max-width:560px;box-shadow:0 8px 40px rgba(0,0,0,.08);overflow:hidden}
+.topbar{background:#2563eb;padding:18px 26px;display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;background:rgba(255,255,255,.2);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex-shrink:0}
+.topbar-title{color:#fff;font-size:14px;font-weight:700}
+.topbar-sub{color:rgba(255,255,255,.7);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+.body{padding:26px}
+.gpn{font-family:'DM Mono',monospace;font-size:26px;font-weight:700;color:#2563eb;letter-spacing:-.5px;margin-bottom:3px}
+.gp-lbl{font-size:11px;color:#9ca3af;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.field{background:#f8f9fb;border:1px solid #e8eaee;border-radius:10px;padding:11px 13px}
+.fl{font-size:10px;color:#9ca3af;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:4px;font-weight:600}
+.fv{font-size:13px;color:#111827;font-weight:600}
+.route{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:14px 18px;margin-bottom:12px;display:flex;align-items:center;gap:12px}
+.loc{flex:1;text-align:center}
+.loc-lbl{font-size:10px;color:#6b7280;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}
+.loc-name{font-size:14px;font-weight:700}
+.arrow{font-size:24px;color:#2563eb;flex-shrink:0}
+.reason-box{background:#f8f9fb;border:1px solid #e8eaee;border-radius:10px;padding:12px 14px;margin-bottom:18px}
+.rl{font-size:10px;color:#9ca3af;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:5px;font-weight:600}
+.rv{font-size:13px;color:#374151;line-height:1.7}
+hr.div{border:none;border-top:1px solid #e8eaee;margin:18px 0}
+.inp-lbl{display:block;font-size:11px;color:#6b7280;letter-spacing:.8px;text-transform:uppercase;font-weight:600;margin-bottom:7px}
+.tinp{width:100%;border:1px solid #e8eaee;border-radius:10px;padding:11px 13px;font-size:13px;font-family:'DM Sans',sans-serif;color:#111827;background:#fff;outline:none;transition:border-color .15s;margin-bottom:12px}
+.tinp:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.tnotes{width:100%;border:1px solid #e8eaee;border-radius:10px;padding:11px 13px;font-size:13px;font-family:'DM Sans',sans-serif;color:#111827;background:#fff;outline:none;resize:vertical;min-height:68px;transition:border-color .15s;margin-bottom:18px}
+.tnotes:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{padding:13px;border-radius:10px;border:none;font-size:14px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:7px}
+.btn-approve{background:#16a34a;color:#fff}
+.btn-approve:hover{background:#15803d}
+.btn-reject{background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
+.btn-reject:hover{background:#fee2e2}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.errmsg{background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 13px;font-size:13px;color:#dc2626;margin-bottom:14px;display:none;align-items:center;gap:7px}
+.pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+.p-pending{color:#d97706;background:#fffbeb;border:1px solid #fde68a}
+.p-approved{color:#16a34a;background:#f0fdf4;border:1px solid #bbf7d0}
+.p-rejected{color:#dc2626;background:#fef2f2;border:1px solid #fecaca}
+.p-emailed{color:#7c3aed;background:#faf5ff;border:1px solid #c4b5fd}
+.band{border-radius:12px;padding:13px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.band-green{background:#f0fdf4;border:1px solid #bbf7d0}
+.band-red{background:#fef2f2;border:1px solid #fecaca}
+.band-amber{background:#fffbeb;border:1px solid #fde68a}
+.band-txt{font-size:13px;font-weight:600}
+.state{text-align:center;padding:40px 20px;animation:fadein .4s ease}
+.si{font-size:56px;margin-bottom:14px}
+.st{font-size:22px;font-weight:700;margin-bottom:8px}
+.ss{font-size:14px;color:#6b7280;line-height:1.7}
+.loading{text-align:center;padding:60px 20px;color:#9ca3af;font-size:14px}
+.spinner{width:28px;height:28px;border:2.5px solid #e8eaee;border-top-color:#2563eb;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px}
+.footer{text-align:center;padding:0 26px 22px;font-size:11px;color:#9ca3af;line-height:1.8}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="topbar">
+    <div class="logo">&#9634;</div>
+    <div>
+      <div class="topbar-title"><span style="opacity:.75">AUDIT</span>COMMAND</div>
+      <div class="topbar-sub">Asset Movement Approval</div>
+    </div>
+  </div>
+  <div id="content">
+    <div class="loading"><div class="spinner"></div>Loading gatepass details&hellip;</div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL  = "https://riwqzcnieywnhbrojhgc.supabase.co";
+const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpd3F6Y25pZXl3bmhicm9qaGdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE1ODAwOTYsImV4cCI6MjA4NzE1NjA5Nn0.AMJfcoP_4pmrOTE0pxcD2Tm9bUc-qOFpgxD-a3g7OdU";
+
+async function sb(path, opts={}) {
+  const res = await fetch(SUPABASE_URL+"/rest/v1/"+path, {
+    headers:{"apikey":SUPABASE_ANON,"Authorization":"Bearer "+SUPABASE_ANON,"Content-Type":"application/json","Prefer":opts.prefer||"return=representation",...(opts.headers||{})},
+    ...opts
+  });
+  const t = await res.text(); return t ? JSON.parse(t) : [];
+}
+
+const token = new URLSearchParams(window.location.search).get("token");
+let GP = null;
+
+const fdt = iso => iso ? new Date(iso).toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "—";
+const fd  = d   => d   ? new Date(d).toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"}) : "—";
+const pc  = s   => ({"approved":"p-approved","rejected":"p-rejected","emailed":"p-emailed","pending":"p-pending"})[s]||"p-pending";
+
+function details(gp) {
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:4px">
+      <div><div style="font-size:10px;color:#9ca3af;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px">Gatepass</div><div class="gpn">${gp.sequence_number}</div></div>
+      <span class="pill ${pc(gp.status)}">${gp.status}</span>
+    </div>
+    <div class="gp-lbl">Created ${fdt(gp.created_at)}</div>
+    <div class="field" style="margin-bottom:12px"><div class="fl">Asset</div><div class="fv" style="font-size:15px">${gp.asset_name}</div></div>
+    <div class="grid2">
+      <div class="field"><div class="fl">Store Code</div><div class="fv" style="font-family:'DM Mono',monospace">${gp.store_code||"—"}</div></div>
+      <div class="field"><div class="fl">Movement Date</div><div class="fv">${fd(gp.movement_date)}</div></div>
+      <div class="field"><div class="fl">Store Manager</div><div class="fv">${gp.store_manager}</div></div>
+      <div class="field"><div class="fl">Requested By</div><div class="fv">${gp.created_by}</div></div>
+    </div>
+    <div class="route">
+      <div class="loc"><div class="loc-lbl">&#128205; From</div><div class="loc-name">${gp.from_location}</div></div>
+      <div class="arrow">&#8594;</div>
+      <div class="loc"><div class="loc-lbl">&#128205; To</div><div class="loc-name">${gp.to_location}</div></div>
+    </div>
+    ${gp.reason?`<div class="reason-box"><div class="rl">Reason</div><div class="rv">${gp.reason}</div></div>`:""}
+  `;
+}
+
+function renderNotFound() {
+  document.getElementById("content").innerHTML = `
+    <div class="state"><div class="si">&#128269;</div><div class="st" style="color:#dc2626">Invalid Link</div><div class="ss">This approval link is invalid or has expired.<br>Contact the person who sent this request.</div></div>
+    <div class="footer">AuditCommand &middot; Dark Store Audit System</div>`;
+}
+
+function renderActioned(gp) {
+  const ok = gp.status==="approved";
+  document.getElementById("content").innerHTML = `
+    <div class="body">
+      <div class="band ${ok?"band-green":"band-red"}">
+        <span style="font-size:20px">${ok?"✅":"❌"}</span>
+        <div><div class="band-txt" style="color:${ok?"#16a34a":"#dc2626"}">Already ${ok?"approved":"rejected"}</div>
+        <div style="font-size:12px;color:#6b7280;margin-top:2px">${fdt(gp.approved_at)}${gp.approved_by?" by "+gp.approved_by:""}</div></div>
+      </div>
+      ${details(gp)}
+    </div>
+    <div class="footer">AuditCommand &middot; This link has already been actioned.</div>`;
+}
+
+function renderForm(gp) {
+  document.getElementById("content").innerHTML = `
+    <div class="body">
+      <div class="band band-amber"><span style="font-size:18px">&#9203;</span><span style="font-size:13px;color:#92400e">This gatepass awaits your approval. Please review carefully.</span></div>
+      ${details(gp)}
+      <hr class="div"/>
+      <label class="inp-lbl">Your Name <span style="color:#dc2626">*</span></label>
+      <input id="aname" class="tinp" placeholder="Enter your full name" value="${gp.approved_by||""}"/>
+      <label class="inp-lbl">Notes <span style="color:#9ca3af">(optional)</span></label>
+      <textarea id="anotes" class="tnotes" placeholder="Any conditions or remarks&hellip;"></textarea>
+      <div class="errmsg" id="errmsg">&#9888; Please enter your name first.</div>
+      <div class="btn-row">
+        <button class="btn btn-reject"  id="btn-r" onclick="act('rejected')">&#10005; Reject</button>
+        <button class="btn btn-approve" id="btn-a" onclick="act('approved')">&#10003; Approve</button>
+      </div>
+    </div>
+    <div class="footer">AuditCommand &middot; Single-use link. Cannot be undone.</div>`;
+}
+
+function renderDone(status, name) {
+  const ok = status==="approved";
+  document.getElementById("content").innerHTML = `
+    <div class="state">
+      <div class="si">${ok?"✅":"❌"}</div>
+      <div class="st" style="color:${ok?"#16a34a":"#dc2626"}">Gatepass ${ok?"Approved":"Rejected"}</div>
+      <div class="ss">
+        ${ok?"Asset movement approved.<br>Admin dashboard updated — PDF is now available.":"Asset movement rejected.<br>The admin will be notified."}
+        <br><br><span style="font-size:12px;color:#9ca3af">By <strong>${name}</strong> &middot; ${fdt(new Date().toISOString())}</span>
+      </div>
+    </div>
+    <div class="footer">AuditCommand &middot; You may close this tab.</div>`;
+}
+
+async function act(status) {
+  const name  = (document.getElementById("aname")||{}).value?.trim()||"";
+  const notes = (document.getElementById("anotes")||{}).value?.trim()||"";
+  const err   = document.getElementById("errmsg");
+  const btnA  = document.getElementById("btn-a");
+  const btnR  = document.getElementById("btn-r");
+  if (!name) { if(err) err.style.display="flex"; return; }
+  if(btnA){btnA.disabled=true;btnA.textContent="Processing…";}
+  if(btnR) btnR.disabled=true;
+  try {
+    await sb("gatepasses?id=eq."+GP.id, {
+      method:"PATCH", prefer:"return=minimal",
+      body: JSON.stringify({status, approved_by:name, approved_at:new Date().toISOString(), approval_notes:notes||null})
+    });
+    renderDone(status, name);
+  } catch(e) {
+    if(btnA){btnA.disabled=false;btnA.textContent="✓ Approve";}
+    if(btnR) btnR.disabled=false;
+    alert("Error: "+e.message);
+  }
+}
+
+async function boot() {
+  if (!token) { renderNotFound(); return; }
+  try {
+    const rows = await sb("gatepasses?approval_token=eq."+token+"&select=*");
+    if (!rows||!rows.length) { renderNotFound(); return; }
+    GP = rows[0];
+    if (GP.status==="approved"||GP.status==="rejected") renderActioned(GP);
+    else renderForm(GP);
+  } catch(e) {
+    document.getElementById("content").innerHTML = `
+      <div class="state"><div class="si">&#9888;&#65039;</div><div class="st" style="color:#d97706">Connection Error</div><div class="ss">Could not load details.<br>Check your connection and try again.</div></div>`;
+  }
+}
+
+boot();
+</script>
+</body>
+</html>
