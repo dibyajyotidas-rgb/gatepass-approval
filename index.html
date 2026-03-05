@@ -78,41 +78,20 @@ hr.div{border:none;border-top:1px solid #e8eaee;margin:18px 0}
 </div>
 
 <script>
-// ── ONLY change needed: your Convex deployment URL ───────────────────────────
-// Find it at: https://dashboard.convex.dev → your project → Settings → URL
-// It looks like: https://happy-animal-123.convex.cloud
-const CONVEX_URL = "https://watchful-crocodile-136.eu-west-1.convex.cloud";
-// ─────────────────────────────────────────────────────────────────────────────
+const SUPABASE_URL  = "https://riwqzcnieywnhbrojhgc.supabase.co";
+const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpd3F6Y25pZXl3bmhicm9qaGdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE1ODAwOTYsImV4cCI6MjA4NzE1NjA5Nn0.AMJfcoP_4pmrOTE0pxcD2Tm9bUc-qOFpgxD-a3g7OdU";
+
+async function sb(path, opts={}) {
+  const res = await fetch(SUPABASE_URL+"/rest/v1/"+path, {
+    headers:{"apikey":SUPABASE_ANON,"Authorization":"Bearer "+SUPABASE_ANON,"Content-Type":"application/json","Prefer":opts.prefer||"return=representation",...(opts.headers||{})},
+    ...opts
+  });
+  const t = await res.text(); return t ? JSON.parse(t) : [];
+}
 
 const token = new URLSearchParams(window.location.search).get("token");
 let GP = null;
 
-// ── Convex query helper (public HTTP API, no auth key needed) ─────────────────
-async function convexQuery(functionPath, args) {
-  const argsParam = encodeURIComponent(JSON.stringify(args));
-  const res = await fetch(
-    `${CONVEX_URL}/api/query?path=${encodeURIComponent(functionPath)}&args=${argsParam}`,
-    { headers: { "Content-Type": "application/json" } }
-  );
-  if (!res.ok) throw new Error("Query failed: " + await res.text());
-  const data = await res.json();
-  // Convex query response wraps value in { status: "success", value: ... }
-  if (data.status === "error") throw new Error(data.errorMessage);
-  return data.value;
-}
-
-// ── Convex HTTP action helper (our custom /approve endpoint) ──────────────────
-async function convexApprove(approval_token, approved_by, action) {
-  const res = await fetch(`${CONVEX_URL}/approve`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token: approval_token, approved_by, action }),
-  });
-  if (!res.ok) throw new Error("Action failed: " + await res.text());
-  return await res.json();
-}
-
-// ── Formatting helpers ────────────────────────────────────────────────────────
 const fdt = iso => iso ? new Date(iso).toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "—";
 const fd  = d   => d   ? new Date(d).toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"}) : "—";
 const pc  = s   => ({"approved":"p-approved","rejected":"p-rejected","emailed":"p-emailed","pending":"p-pending"})[s]||"p-pending";
@@ -126,7 +105,7 @@ function details(gp) {
     <div class="gp-lbl">Created ${fdt(gp.created_at)}</div>
     <div class="field" style="margin-bottom:12px"><div class="fl">Asset</div><div class="fv" style="font-size:15px">${gp.asset_name}</div></div>
     <div class="grid2">
-      <div class="field"><div class="fl">Store</div><div class="fv" style="font-family:'DM Mono',monospace">${gp.store_name||gp.store_code||"—"}</div></div>
+      <div class="field"><div class="fl">Store Code</div><div class="fv" style="font-family:'DM Mono',monospace">${gp.store_code||"—"}</div></div>
       <div class="field"><div class="fl">Movement Date</div><div class="fv">${fd(gp.movement_date)}</div></div>
       <div class="field"><div class="fl">Store Manager</div><div class="fv">${gp.store_manager}</div></div>
       <div class="field"><div class="fl">Requested By</div><div class="fv">${gp.created_by}</div></div>
@@ -136,7 +115,7 @@ function details(gp) {
       <div class="arrow">&#8594;</div>
       <div class="loc"><div class="loc-lbl">&#128205; To</div><div class="loc-name">${gp.to_location}</div></div>
     </div>
-    ${gp.reason ? `<div class="reason-box"><div class="rl">Reason</div><div class="rv">${gp.reason}</div></div>` : ""}
+    ${gp.reason?`<div class="reason-box"><div class="rl">Reason</div><div class="rv">${gp.reason}</div></div>`:""}
   `;
 }
 
@@ -147,15 +126,13 @@ function renderNotFound() {
 }
 
 function renderActioned(gp) {
-  const ok = gp.status === "approved";
+  const ok = gp.status==="approved";
   document.getElementById("content").innerHTML = `
     <div class="body">
-      <div class="band ${ok ? "band-green" : "band-red"}">
-        <span style="font-size:20px">${ok ? "✅" : "❌"}</span>
-        <div>
-          <div class="band-txt" style="color:${ok ? "#16a34a" : "#dc2626"}">Already ${ok ? "approved" : "rejected"}</div>
-          <div style="font-size:12px;color:#6b7280;margin-top:2px">${fdt(gp.approved_at)}${gp.approved_by ? " by " + gp.approved_by : ""}</div>
-        </div>
+      <div class="band ${ok?"band-green":"band-red"}">
+        <span style="font-size:20px">${ok?"✅":"❌"}</span>
+        <div><div class="band-txt" style="color:${ok?"#16a34a":"#dc2626"}">Already ${ok?"approved":"rejected"}</div>
+        <div style="font-size:12px;color:#6b7280;margin-top:2px">${fdt(gp.approved_at)}${gp.approved_by?" by "+gp.approved_by:""}</div></div>
       </div>
       ${details(gp)}
     </div>
@@ -169,7 +146,7 @@ function renderForm(gp) {
       ${details(gp)}
       <hr class="div"/>
       <label class="inp-lbl">Your Name <span style="color:#dc2626">*</span></label>
-      <input id="aname" class="tinp" placeholder="Enter your full name" value="${gp.approved_by || ""}"/>
+      <input id="aname" class="tinp" placeholder="Enter your full name" value="${gp.approved_by||""}"/>
       <label class="inp-lbl">Notes <span style="color:#9ca3af">(optional)</span></label>
       <textarea id="anotes" class="tnotes" placeholder="Any conditions or remarks&hellip;"></textarea>
       <div class="errmsg" id="errmsg">&#9888; Please enter your name first.</div>
@@ -182,13 +159,13 @@ function renderForm(gp) {
 }
 
 function renderDone(status, name) {
-  const ok = status === "approved";
+  const ok = status==="approved";
   document.getElementById("content").innerHTML = `
     <div class="state">
-      <div class="si">${ok ? "✅" : "❌"}</div>
-      <div class="st" style="color:${ok ? "#16a34a" : "#dc2626"}">Gatepass ${ok ? "Approved" : "Rejected"}</div>
+      <div class="si">${ok?"✅":"❌"}</div>
+      <div class="st" style="color:${ok?"#16a34a":"#dc2626"}">Gatepass ${ok?"Approved":"Rejected"}</div>
       <div class="ss">
-        ${ok ? "Asset movement approved.<br>Admin dashboard updated — PDF is now available." : "Asset movement rejected.<br>The admin will be notified."}
+        ${ok?"Asset movement approved.<br>Admin dashboard updated — PDF is now available.":"Asset movement rejected.<br>The admin will be notified."}
         <br><br><span style="font-size:12px;color:#9ca3af">By <strong>${name}</strong> &middot; ${fdt(new Date().toISOString())}</span>
       </div>
     </div>
@@ -196,41 +173,38 @@ function renderDone(status, name) {
 }
 
 async function act(status) {
-  const name  = (document.getElementById("aname") || {}).value?.trim() || "";
-  const notes = (document.getElementById("anotes") || {}).value?.trim() || "";
+  const name  = (document.getElementById("aname")||{}).value?.trim()||"";
+  const notes = (document.getElementById("anotes")||{}).value?.trim()||"";
   const err   = document.getElementById("errmsg");
   const btnA  = document.getElementById("btn-a");
   const btnR  = document.getElementById("btn-r");
-  if (!name) { if (err) err.style.display = "flex"; return; }
-  if (btnA) { btnA.disabled = true; btnA.textContent = "Processing…"; }
-  if (btnR) btnR.disabled = true;
+  if (!name) { if(err) err.style.display="flex"; return; }
+  if(btnA){btnA.disabled=true;btnA.textContent="Processing…";}
+  if(btnR) btnR.disabled=true;
   try {
-    // ── Calls convex/http.ts → approveGatepass mutation ──────────────────────
-    await convexApprove(token, name, status);
+    await sb("gatepasses?id=eq."+GP.id, {
+      method:"PATCH", prefer:"return=minimal",
+      body: JSON.stringify({status, approved_by:name, approved_at:new Date().toISOString(), approval_notes:notes||null})
+    });
     renderDone(status, name);
   } catch(e) {
-    if (btnA) { btnA.disabled = false; btnA.textContent = "✓ Approve"; }
-    if (btnR) btnR.disabled = false;
-    alert("Error: " + e.message);
+    if(btnA){btnA.disabled=false;btnA.textContent="✓ Approve";}
+    if(btnR) btnR.disabled=false;
+    alert("Error: "+e.message);
   }
 }
 
 async function boot() {
   if (!token) { renderNotFound(); return; }
   try {
-    // ── Calls functions:getGatepassByToken query ──────────────────────────────
-    const gp = await convexQuery("functions:getGatepassByToken", { approval_token: token });
-    if (!gp) { renderNotFound(); return; }
-    GP = gp;
-    if (GP.status === "approved" || GP.status === "rejected") renderActioned(GP);
+    const rows = await sb("gatepasses?approval_token=eq."+token+"&select=*");
+    if (!rows||!rows.length) { renderNotFound(); return; }
+    GP = rows[0];
+    if (GP.status==="approved"||GP.status==="rejected") renderActioned(GP);
     else renderForm(GP);
   } catch(e) {
     document.getElementById("content").innerHTML = `
-      <div class="state">
-        <div class="si">&#9888;&#65039;</div>
-        <div class="st" style="color:#d97706">Connection Error</div>
-        <div class="ss">Could not load details.<br>Check your connection and try again.<br><small style="color:#9ca3af">${e.message}</small></div>
-      </div>`;
+      <div class="state"><div class="si">&#9888;&#65039;</div><div class="st" style="color:#d97706">Connection Error</div><div class="ss">Could not load details.<br>Check your connection and try again.</div></div>`;
   }
 }
 
